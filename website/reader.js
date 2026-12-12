@@ -2,7 +2,6 @@ const { recipes, pages } = cookbook;
 const $ = selector => document.querySelector(selector);
 const spread = $('#spread'), dialog = $('dialog'), search = $('input');
 const compact = matchMedia('(max-width: 850px), (orientation: portrait)');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const namespace = 'couple-recipes:' + location.pathname;
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(namespace + key)) ?? fallback; }
@@ -55,7 +54,11 @@ function recipeHTML(r) {
       <h1>${escapeText(r.title)}</h1>
       <div class="times">${detail}</div>
       <h2>Ingredients</h2><ul>${ingredients}</ul>
-      <h2>Method</h2><ol>${steps}</ol>
+      <div class="method-title">
+        <h2>Method</h2>
+        ${r.steps.length ? `<button class="start-guide">${icon('steps')}<span>${savedStep(r) ? 'Resume steps' : 'Step by step'}</span></button>` : ''}
+      </div>
+      <ol>${steps}</ol>
       <p class="note">${escapeText(r.note)}</p>
     </div>
   </article>`;
@@ -92,8 +95,6 @@ function turn(old, direction, before) {
   spread.append(layer);
   const oldText = layer.querySelector('.text');
   if (oldText) oldText.scrollTop = before.text;
-  const style = motion.value;
-  const fade = style === 'fade' || (style === 'auto' && reduceMotion.matches);
   const forward = direction > 0;
   layer.classList.add(forward ? 'forward' : 'backward');
   let landing;
@@ -107,7 +108,7 @@ function turn(old, direction, before) {
     });
   }
   if (!spread.classList.contains('single')) layer.style.setProperty('--offset', -before.scroll + 'px');
-  if (fade) {
+  if (motion.value === 'fade') {
     layer.classList.add('dissolve');
   } else if (before.closed || compact.matches || cooking || incoming.length === 1) {
     layer.classList.add('one-page');
@@ -173,7 +174,6 @@ function render(direction = 0) {
     $('#resume').dataset.index = last;
   }
   if (cover) {
-    motion.options[0].textContent = reduceMotion.matches ? 'Auto (fade)' : 'Auto (flip)';
     spread.innerHTML = '<button class="cover-art leaf" data-index="0" aria-label="Open cookbook"><img src="page-1.jpg" alt="Our Couple Recipes"></button>';
   } else {
     spread.innerHTML = print ? pageHTML(start) + (end > start ? pageHTML(end) : '') : recipeHTML(recipes[current]);
@@ -238,12 +238,113 @@ function index(onlySaved) {
   dialog.showModal();
   $('#results').scrollTop = 0;
 }
+// A guide is independent of the book's page number and the Cook mode checklist.
+const guide = $('#guide');
+let step = 0;
+function savedStep(recipe) {
+  const saved = read('step:' + recipe.id, null);
+  return saved && recipe.steps[saved.index] === saved.text ? saved.index : 0;
+}
+
+function showStep() {
+  const r = recipes[current];
+  const last = step === r.steps.length - 1;
+  $('#step-number').textContent = 'Step ' + (step + 1) + ' of ' + r.steps.length;
+  $('#instruction').textContent = r.steps[step];
+  $('#guide-progress').style.setProperty('--progress', (step + 1) / r.steps.length * 100 + '%');
+  $('#step-back').disabled = step === 0;
+  $('#step-next').innerHTML = last ? 'Finish ' + icon('check') : 'Next step ' + icon('arrow');
+  $('#guide-body').scrollTop = 0;
+  store('step:' + r.id, {index: step, text: r.steps[step]});
+}
+
+function startGuide() {
+  const r = recipes[current];
+  step = savedStep(r);
+  $('#guide-dish').innerHTML = photo(r) + '<h2 id="guide-title">' + escapeText(r.title) + '</h2>';
+  $('#guide-details').open = false;
+  $('#guide-ingredients').innerHTML = r.ingredients.map(([amount, item]) =>
+    '<li><b>' + escapeText(amount) + '</b> ' + escapeText(item) + '</li>').join('');
+  showStep();
+  guide.showModal();
+  wake();
+}
+
+function changeStep(by) {
+  const next = step + by;
+  if (next < 0 || next >= recipes[current].steps.length) return;
+  step = next;
+  showStep();
+}
+$('#step-back').onclick = () => changeStep(-1);
+$('#step-next').onclick = () => {
+  const recipe = recipes[current];
+  if (step + 1 < recipe.steps.length) return changeStep(1);
+  store('step:' + recipe.id, null);
+  guide.close();
+};
+$('#leave-guide').onclick = () => guide.close();
+guide.onclose = () => {
+  const button = spread.querySelector('.start-guide span');
+  if (button) button.textContent = savedStep(recipes[current]) ? 'Resume steps' : 'Step by step';
+  wake();
+};
+guide.onkeydown = event => {
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault();
+    changeStep(event.key === 'ArrowRight' ? 1 : -1);
+  }
+};
+
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('#theme').setAttribute('aria-pressed', dark);
+  $('#theme').title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  $('#theme use').setAttribute('href', dark ? '#sun' : '#moon');
+  $('meta[name="theme-color"]').content = dark ? '#23231f' : '#faf8f0';
+}
+setTheme(document.documentElement.classList.contains('dark'));
+$('#theme').onclick = () => {
+  const dark = !document.documentElement.classList.contains('dark');
+  setTheme(dark);
+  try { localStorage.setItem('couple-recipes:theme', dark ? 'dark' : 'light'); } catch {}
+};
+
+// Installed windows don't need installation instructions. Safari uses its
+// Share menu, while browsers with an install prompt can launch it directly.
+const standalone = matchMedia('(display-mode: standalone)');
+let promptToInstall;
+function installVisibility() {
+  $('#install').hidden = !window.isSecureContext || location.protocol === 'file:' ||
+    standalone.matches || navigator.standalone === true;
+}
+installVisibility();
+standalone.onchange = installVisibility;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  promptToInstall = event;
+});
+window.addEventListener('appinstalled', () => {
+  $('#install').hidden = true;
+  promptToInstall = null;
+});
+$('#install').onclick = async () => {
+  if (promptToInstall) {
+    const prompt = promptToInstall;
+    promptToInstall = null;
+    try { await prompt.prompt(); return; } catch { /* Fall back to menu instructions. */ }
+  }
+  $('#install-help').showModal();
+};
+$('#close-help').onclick = () => $('#install-help').close();
+
 async function wake() {
-  if (!cooking && wakeLock) await wakeLock.release();
-  if (cooking && document.visibilityState === 'visible' && navigator.wakeLock) {
+  const keepAwake = cooking || guide.open;
+  if (!keepAwake && wakeLock && !wakeLock.released) await wakeLock.release();
+  if (keepAwake && (!wakeLock || wakeLock.released) && document.visibilityState === 'visible' && navigator.wakeLock) {
     try {
       wakeLock = await navigator.wakeLock.request('screen');
-      if (!cooking) await wakeLock.release();
+      if (!cooking && !guide.open) await wakeLock.release();
     } catch { /* Screen wake is optional and can be blocked by power saving. */ }
   }
 }
@@ -266,6 +367,7 @@ $('#strip').onchange = e => {
 document.addEventListener('click', e => {
   const button = e.target.closest('button');
   if (!button) return;
+  if (button.matches('.start-guide')) startGuide();
   if (button.matches('.retry')) render();
   if (button.hasAttribute('data-index')) choose(Number(button.dataset.index));
   if (button.matches('.ribbon, .task')) {
@@ -283,7 +385,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (dialog.open || e.target.matches('input, select') || e.metaKey || e.altKey || e.ctrlKey) return;
+  if ($('dialog[open]') || e.target.matches('input, select') || e.metaKey || e.altKey || e.ctrlKey) return;
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
 });

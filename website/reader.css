@@ -261,3 +261,189 @@ input { border: none; background: transparent; padding: 12px 0; font-size: 16px;
   #home img { display: none }
   ul { grid-template-columns: 1fr }
 }
+
+/* Shopping list */
+#shop { position: relative }
+#shop small {
+  position: absolute; top: 2px; left: 10px; padding: 0 4px; border-radius: 12px;
+  background: var(--red); color: white; font: bold 10px/16px Arial, sans-serif;
+  min-width: 16px; outline: 2px solid #faf8f0;
+}
+#shopping {
+  width: min(520px, 95vw); padding: 22px 24px 20px;
+  max-height: min(90dvh, 805px); gap: 0; overflow: hidden;
+}
+#shop-title:focus { outline: none }
+.pick u { text-underline-offset: 2px; color: var(--red) }
+#close-shop { width: 42px; height: 42px; margin-right: -8px }
+#shopping .row { flex-shrink: 0 }
+.shop-status { font-size: 14px; color: #655f51; min-height: 40px; padding-bottom: 8px; border-bottom: 1px solid var(--hair) }
+.shop-status button { font-weight: 600; color: var(--olive); min-height: 40px }
+#clear-plan { color: var(--red) }
+#choices, #groceries { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.choice, .pick, .portions, .shop-actions { display: flex; align-items: center }
+.choice { padding: 12px 1px; gap: 8px }
+.choice + .choice, .grocery + .grocery { border-top: 1px solid #eae5d9 }
+.pick { flex: 1; justify-content: flex-start; gap: 14px; text-align: left; min-width: 0 }
+.pick img { width: 54px; height: 54px; object-fit: cover; border-radius: 7px }
+.pick span { font: 20px/1.12 var(--serif); overflow-wrap: anywhere }
+.pick small { display: block; color: #6c6759; font: 13px/1.3 Arial,sans-serif; margin-top: 4px }
+.pick[aria-pressed=true] { color: var(--olive) }
+.pick[aria-pressed=true] img { outline: 2px solid var(--olive); outline-offset: 1px }
+.add, .portions { border-radius: 24px; color: var(--olive); background: #ecf0e5; font-weight: 600; min-height: 42px }
+.add { padding: 0 18px }
+.portions button { width: 39px; height: 42px; font-size: 20px }
+.portions input { padding: 4px 0; width: 36px; text-align: center; appearance: textfield; -moz-appearance: textfield }
+.portions input::-webkit-inner-spin-button, .portions input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+#groceries h3 { font: 21px var(--serif); color: var(--olive); margin: 20px 0 5px }
+.grocery { padding: 9px 2px; min-height: 46px; gap: 12px; background: none; border: 0; border-radius: 0; cursor: pointer }
+.grocery input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; padding: 0 }
+.grocery span { flex: 1; overflow-wrap: anywhere }
+.grocery b { font-size: 14px; max-width: 42%; text-align: right; color: var(--red); overflow-wrap: anywhere }
+.grocery input:checked ~ * { text-decoration: line-through; color: #817d70 }
+.shop-actions { border-top: 1px solid var(--hair); padding-top: 16px; gap: 12px; flex-shrink: 0 }
+.shop-actions > * { border-radius: 26px; min-height: 46px; padding: 0 18px; font-weight: 600 }
+#make-list, #export-list { flex: 1; background: var(--olive); color: white }
+#copy-list { background: #ecf0e5; color: var(--olive) }
+@media (max-width: 1020px) {
+  nav { gap: 6px }
+  nav button { width: 40px }
+  nav span { display: none }
+  #cook { padding: 0 10px }
+  #shop small { left: auto; right: 0 }
+}
+@media (max-width: 510px) {
+  nav { gap: 0 }
+  nav button { width: 38px }
+  #home { font-size: clamp(15px, 4vw, 19px) }
+  #shopping { padding: 15px 16px 16px; max-height: 91dvh }
+  #shopping .row h2 { font-size: 27px }
+  .pick { gap: 9px }
+  .pick span { font-size: 17px }
+  .pick img { width: 44px; height: 44px }
+  .portions button { width: 35px }
+  .portions input { width: 30px }
+  .shop-actions > * { font-size: 14px; padding: 0 13px }
+  .shop-status { font-size: 13px }
+}
+@media (max-width: 400px) {
+  #home img { display: none }
+  nav button { width: 36px }
+  .shop-actions { gap: 7px }
+  .shop-actions > * { padding: 0 10px }
+}
+@media (max-width: 355px) {
+  #home { font-size: 14px }
+  nav button { width: 32px }
+  #cook { padding: 0 6px }
+  .pick img { display: none }
+  #shopping { padding-inline: 12px }
+  .shop-status { font-size: 12px }
+}
+
+/* Reading controls and guided cooking */
+#theme { min-width: 34px; color: var(--olive) }
+.preferences, .method-title, #guide-actions, #guide-dish {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.preferences { justify-content: center; flex-wrap: wrap; gap: 0 16px }
+#install { color: var(--olive); font-weight: 600; min-height: 40px; font-size: 14px; gap: 6px }
+#install svg { width: 16px }
+#install-help p { margin: 6px 0 0; line-height: 1.6 }
+#install-help strong { color: var(--olive) }
+#install-help svg { vertical-align: text-bottom }
+#close-help, #leave-guide { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50% }
+.method-title { margin: 15px 0 9px }
+.method-title h2 { margin: 0 }
+.start-guide, #step-back {
+  min-height: 40px; color: var(--olive); background: #ecf0e5; border-radius: 22px;
+  padding: 0 14px; font-size: 14px; font-weight: 600; gap: 6px;
+}
+.start-guide svg { width: 17px; fill: currentColor }
+#guide {
+  width: min(680px, 95vw); max-height: 90dvh; padding: clamp(20px, 3.4vw, 36px);
+  gap: 22px; overflow: hidden;
+}
+#guide-dish { gap: 16px }
+#guide-dish img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px }
+#guide-title { font-size: clamp(23px, 4vw, 32px); overflow-wrap: anywhere }
+#guide-progress {
+  height: 5px; flex-shrink: 0; border-radius: 6px;
+  background: linear-gradient(to right, var(--olive) var(--progress), var(--hair) var(--progress));
+}
+#guide-body { overflow-y: auto; overscroll-behavior: contain }
+#instruction {
+  color: var(--ink); font: clamp(25px, 4vw, 36px)/1.35 var(--serif);
+  margin: 14px 0 24px; letter-spacing: -.015em; overflow-wrap: anywhere;
+}
+#guide-details { border-top: 1px solid var(--hair); padding-top: 9px }
+#guide-details summary { cursor: pointer; color: var(--olive); font-weight: 600; padding: 10px 0 }
+#guide-ingredients { font-size: 17px; padding: 6px 0; border: 0 }
+#guide-actions { flex-shrink: 0 }
+#guide-actions button { min-height: 52px; padding: 0 22px; border-radius: 28px; font-size: 16px; font-weight: 600 }
+#step-back svg { transform: rotate(180deg) }
+#step-next { background: var(--olive); color: white }
+#guide-actions svg { width: 18px }
+body:has(dialog[open]) { overflow: hidden }
+@media (max-width: 520px) {
+  #home span { display: none }
+  #home img { display: inline; width: 27px; margin-right: 2px }
+  #home i { font-size: 20px }
+  #guide { gap: 15px; padding: 18px; max-height: 92dvh }
+  #guide-dish { gap: 10px }
+  #guide-dish img { width: 42px; height: 42px }
+  #guide-ingredients { grid-template-columns: 1fr }
+  #guide-actions button { padding-inline: 14px }
+  #guide-actions { gap: 6px }
+  .start-guide { padding: 0 12px }
+}
+@media (max-width: 370px) {
+  #home img { display: none }
+  #theme { min-width: 30px }
+  .preferences { gap: 0 8px }
+  #opening label, #install { font-size: 13px }
+}
+@media (max-height: 500px) {
+  #guide { gap: 10px; padding: 12px 20px; max-height: 96dvh }
+  #guide-dish img { width: 36px; height: 36px }
+  #instruction { font-size: 22px }
+}
+@media (display-mode: standalone) {
+  header {
+    height: calc(var(--head) + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-inline: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  main { min-height: calc(100dvh - var(--head) - env(safe-area-inset-top)) }
+}
+
+/* Dark paper and controls. Keep the actual cover, photos and PDF unfiltered. */
+:root.dark {
+  color-scheme: dark;
+  --paper: #2a2924;
+  --ink: #f5ecdc;
+  --olive: #c2d8ad;
+  --red: #f6a584;
+  --hair: #504e43;
+  --muted: #d0c6b3;
+}
+.dark body { background: radial-gradient(ellipse at 50% 20%, #34332c, #171815) }
+.dark header { background-color: #23231f }
+@media (max-width: 850px), (orientation: portrait) { .dark body:not(.cover) footer { background-color: #23231f } }
+.dark #spread {
+  box-shadow: 0 2px #635e4f, 0 4px #413d33, 0 6px #766b53, 0 8px #3b382e,
+              0 10px 0 2px #273423, 0 16px 36px #0008;
+}
+.dark .turn, .dark dialog > label { background: #33332c; border-color: var(--hair) }
+.dark :is(aside p,.note,.times,#counter,#opening label,#results small,.pick small,.shop-status,.sprig) { color: var(--muted) }
+.dark :is(#open,#cook,#pdf,#make-list,#export-list,#step-next,#update,.task[aria-pressed=true] svg) {
+  background: #bcd6a7; color: #172616;
+}
+.dark #cook[aria-pressed=true], .dark #shop small { background: #f6a584; color: #391e11 }
+.dark #shop small { outline-color: #23231f }
+.dark .ribbon:hover, .dark .ribbon:focus-visible { background: #466442 }
+.dark :is(.portions,.add,#copy-list,.start-guide,#step-back) { background: #3a4534 }
+.dark .choice + .choice, .dark .grocery + .grocery { border-color: var(--hair) }
+.dark .grocery input:checked ~ * { color: #b1ab9d }
+.dark .text { scrollbar-color: #6d6b60 transparent }
+.dark input { accent-color: #bcd6a7 }

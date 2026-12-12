@@ -14,7 +14,25 @@ git push origin main
 
 Watch [Publish cookbook](https://github.com/JAMelendezD/Recipes/actions/workflows/cookbook.yml) for the deployed URL. If Pages was enabled after the first push, run the workflow manually from that screen. Only the generated site is uploaded.
 
-Bookmark [the cookbook](https://jamelendezd.github.io/Recipes/) or add it to the home screen. Each visit starts at the cover. Tap it to open the book or choose Resume for your last recipe. Swipe, use the arrows, or choose a photo. Tap the cookbook title to return to the cover. The Page turn menu follows the device motion preference by default. Select Flip or Fade to override it on this device. The ribbon saves a recipe on this device. In Cook mode, tap ingredients and steps to tick them off. The reader requests that the screen stay awake where supported.
+Bookmark [the cookbook](https://jamelendezd.github.io/Recipes/) or add it to the home screen. Each visit starts at the cover. Tap it to open the book or choose Resume for your last recipe. Swipe, use the arrows, or choose a photo. Tap the cookbook title to return to the cover. Auto always flips pages on every device. Select Fade for a gentler transition. The reader remembers your choice on this device. The ribbon saves a recipe on this device. In Cook mode, tap ingredients and steps to tick them off. The reader requests that the screen stay awake where supported.
+
+## Step by step
+
+Select **Step by step** next to Method on any recipe. Use Back and Next step or the arrow keys. Expand Ingredients for the quantities. Closing the guide saves your place on this device, and Finish resets the guide to the first step. The guide requests a screen wake lock where supported.
+
+## Appearance and installation
+
+The reader starts in your device's light or dark theme. Use the moon or sun in the header to save a preference. The original photos and print pages keep their colors.
+
+Open the hosted site in Safari on your iPhone or iPad. Tap **Share → Add to Home Screen**, enable **Open as Web App** if shown, then tap **Add**. In browsers that offer installation directly, use **Install app** below the cover. Open the installed app once while connected so its cache can fill. Bookmarks, shopping lists, theme and step progress are local. A home-screen app may have separate storage from the browser.
+
+## Shopping list
+
+Tap the basket, add recipes and use the − and + buttons or type a serving count. Each recipe starts at its original yield. Recipes without a numeric yield use batches. Tap **View list** to check off groceries by aisle. Use **Edit recipes** to change quantities or start over.
+
+**Download .txt** saves a small UTF-8 checklist with aisle icons and current check marks. **Copy list** is also available where the browser supports clipboard access. Your plan and check marks stay in this browser. Changing a quantity resets its check mark.
+
+The list uses the ingredient tables in your recipe files. Matching items are combined when units are compatible. Different units like ounces and cups stay separate. Non-numeric amounts keep their original wording and show the scaling factor if necessary.
 
 ## Update
 

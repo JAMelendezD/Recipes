@@ -98,8 +98,9 @@ def build(out):
     if out.exists() and any(out.iterdir()):
         sys.exit('Choose an empty output directory to avoid overwriting files.')
     out.mkdir(parents=True, exist_ok=True)
-    for file in ('index.html', 'reader.css', 'reader.js', 'tomato.svg'):
+    for file in ('index.html', 'reader.css', 'reader.js', 'shopping.js', 'tomato.svg', 'manifest.webmanifest'):
         shutil.copyfile(HERE / file, out / file)
+    shutil.copytree(HERE / 'icons', out / 'icons')
     dishes = list(recipes(out))
     if not dishes:
         sys.exit('No recipe inputs found in OCR.tex')
@@ -115,11 +116,13 @@ def build(out):
             shutil.copyfile(page, out / f'page-{number}.jpg')
     data = json.dumps(dict(recipes=dishes, pages=len(pages)), ensure_ascii=False)
     (out / 'book.js').write_text(f'const cookbook = {data};\n', encoding='utf-8')
-    core = sorted(p.name for p in out.iterdir() if p.name == 'page-1.jpg' or p.suffix not in ('.jpg', '.pdf'))
+    assets = sorted(p for p in out.rglob('*') if p.is_file())
+    core = [p.relative_to(out).as_posix() for p in assets
+            if p.name == 'page-1.jpg' or p.suffix not in ('.jpg', '.pdf')]
     worker = (HERE / 'sw.js').read_text(encoding='utf-8')
     digest = hashlib.sha256(worker.encode())
-    for path in sorted(out.iterdir()):
-        digest.update(path.name.encode())
+    for path in assets:
+        digest.update(path.relative_to(out).as_posix().encode())
         digest.update(path.read_bytes())
     version = digest.hexdigest()[:16]
     (out / 'sw.js').write_text(f'const version = "{version}", core = {json.dumps(core)};\n' + worker,
