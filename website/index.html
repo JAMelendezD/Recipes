@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9f6ed">
+  <title>Our Couple Recipes</title>
+  <link rel="icon" href="tomato.svg">
+  <link rel="stylesheet" href="reader.css">
+  <script defer src="book.js"></script>
+  <script defer src="reader.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 4q0-2 2-2h10q2 0 2 2v18l-7-5-7 5Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5Q17 3 12 6v15"/></symbol>
+    <symbol id="chef" viewBox="0 0 24 24"><path d="M6 15a5 5 0 0 1 1-10 5.7 5.7 0 0 1 10 0 5 5 0 0 1 1 10v6H6Zm0 2h12m-6 0v-5m-3 5-1-4m7 4 1-4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="pot" viewBox="0 0 24 24"><path d="M4 10h16v7q0 3-3 3H7q-3 0-3-3zm-3 1h3m16 0h3M3 7l16-3m-10 1V3l4-.8.4 2.4"/></symbol>
+    <symbol id="plate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M1 4v5q0 2 2 2t2-2V4m-2 0v16m20 0V4q-3 3-3 10h3"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+  </svg>
+  <header>
+    <button id="home" title="First recipe"><img src="tomato.svg" alt="">Our Couple <i>Recipes</i></button>
+    <nav aria-label="Cookbook">
+      <button id="browse" aria-label="Recipe index"><svg><use href="#list"/></svg><span>Recipe index</span></button>
+      <button id="saved" aria-label="Saved recipes"><svg><use href="#save"/></svg><span>Saved</span></button>
+      <button id="edition" aria-label="View PDF"><svg><use href="#book"/></svg><span>View PDF</span></button>
+      <button id="cook" aria-pressed="false" aria-label="Cook mode"><svg><use href="#chef"/></svg><span>Cook mode</span></button>
+      <a id="pdf" href="OCR.pdf" target="_blank" rel="noopener" hidden>Open PDF</a>
+    </nav>
+  </header>
+  <main>
+    <button id="prev" class="turn" aria-label="Previous recipe"><svg><use href="#arrow"/></svg></button>
+    <div id="spread"></div>
+    <button id="next" class="turn" aria-label="Next recipe"><svg><use href="#arrow"/></svg></button>
+    <footer>
+      <div id="strip" aria-label="Jump to recipe"></div>
+      <div id="counter" aria-live="polite"></div>
+    </footer>
+  </main>
+  <dialog aria-labelledby="heading">
+    <div class="row"><h2 id="heading">Recipe index</h2><button id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <label><svg><use href="#search"/></svg><input type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients"></label>
+    <div id="results"></div>
+  </dialog>
+  <button id="update" hidden>New edition available · Refresh</button>
+  <noscript><a href="OCR.pdf">Read the cookbook PDF</a></noscript>
+</body>
+</html>
