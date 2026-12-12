@@ -14,7 +14,7 @@ git push origin main
 
 Watch [Publish cookbook](https://github.com/JAMelendezD/Recipes/actions/workflows/cookbook.yml) for the deployed URL. If Pages was enabled after the first push, run the workflow manually from that screen. Only the generated site is uploaded.
 
-Bookmark [the cookbook](https://jamelendezd.github.io/Recipes/) or add it to the home screen. Swipe, use the arrows, or choose a photo. The ribbon saves a recipe on this device. In Cook mode, tap ingredients and steps to tick them off. The reader requests that the screen stay awake where supported.
+Bookmark [the cookbook](https://jamelendezd.github.io/Recipes/) or add it to the home screen. Each visit starts at the cover. Tap it to open the book or choose Resume for your last recipe. Swipe, use the arrows, or choose a photo. Tap the cookbook title to return to the cover. The Page turn menu follows the device motion preference by default. Select Flip or Fade to override it on this device. The ribbon saves a recipe on this device. In Cook mode, tap ingredients and steps to tick them off. The reader requests that the screen stay awake where supported.
 
 ## Update
 

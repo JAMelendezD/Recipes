@@ -115,7 +115,7 @@ def build(out):
             shutil.copyfile(page, out / f'page-{number}.jpg')
     data = json.dumps(dict(recipes=dishes, pages=len(pages)), ensure_ascii=False)
     (out / 'book.js').write_text(f'const cookbook = {data};\n', encoding='utf-8')
-    core = sorted(p.name for p in out.iterdir() if p.suffix not in ('.jpg', '.pdf'))
+    core = sorted(p.name for p in out.iterdir() if p.name == 'page-1.jpg' or p.suffix not in ('.jpg', '.pdf'))
     worker = (HERE / 'sw.js').read_text(encoding='utf-8')
     digest = hashlib.sha256(worker.encode())
     for path in sorted(out.iterdir()):

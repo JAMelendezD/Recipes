@@ -13,7 +13,11 @@ function store(key, value) {
 }
 const saved = new Set(read('saved', []));
 const done = new Set();
-let current = Math.max(0, recipes.findIndex(r => r.id === read('recipe', '')));
+let current = -1; // The illustrated cover is always the first screen.
+const motion = $('#motion');
+motion.value = read('motion', 'auto');
+motion.onchange = () => store('motion', motion.value);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let page = Math.min(pages, Math.max(1, Number(read('page', 1)) || 1));
 let print = false, cooking = false, favorites = false, wakeLock;
 const escapeText = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -75,92 +79,80 @@ function pageHTML(n) {
   return `<div class="leaf"><img data-page src="page-${n}.jpg" alt="PDF page ${n}"><button class="retry" hidden>Page ${n} unavailable. Tap to retry.</button></div>`;
 }
 
-// Animate each side independently. No nested 3D layers or timed page swaps:
-// the old stationary page stays underneath until the incoming page lands.
-function turn(old, direction, oldScroll) {
+// Keep the previous pages mounted until the CSS turn has finished. Both
+// halves use one timeline, so a slow frame cannot expose a missing page.
+function turn(old, direction, before) {
   if (!old.length || !direction) return;
   const incoming = [...spread.children];
-  const single = compact.matches || cooking || old.length !== 2 || incoming.length !== 2;
+  const layer = document.createElement('div');
+  layer.className = 'turn-layer';
+  layer.inert = true;
+  layer.setAttribute('aria-hidden', 'true');
+  layer.append(...old);
+  spread.append(layer);
+  const oldText = layer.querySelector('.text');
+  if (oldText) oldText.scrollTop = before.text;
+  const style = motion.value;
+  const fade = style === 'fade' || (style === 'auto' && reduceMotion.matches);
   const forward = direction > 0;
-  if (!spread.animate) return;
-  if (reduceMotion.matches || (print && old.length !== incoming.length)) {
-    spread.animate([{opacity: .78}, {opacity: 1}], {duration: 150});
-    return;
+  layer.classList.add(forward ? 'forward' : 'backward');
+  let landing;
+  if (before.closed) layer.classList.add('opening');
+  if (before.closed || spread.classList.contains('single')) {
+    // A centered square cover and the open book have different dimensions.
+    const now = spread.getBoundingClientRect();
+    Object.assign(layer.style, {
+      width: before.box.width + 'px', height: before.box.height + 'px',
+      left: before.box.left - now.left + 'px', top: before.box.top - now.top + 'px'
+    });
   }
-  const overlay = document.createElement('div');
-  overlay.className = 'turn-layer';
-  overlay.inert = true;
-  overlay.setAttribute('aria-hidden', 'true');
-  overlay.append(...old);
-  spread.append(overlay);
-  const oldText = overlay.querySelector('.text');
-  if (oldText) oldText.scrollTop = oldScroll.text;
-
-  const animations = [];
-  function play(element, frames, duration) {
-    const animation = element.animate(frames, {duration, fill: 'both', easing: 'ease-in-out'});
-    animations.push(animation);
-  }
-
-  if (single) {
-    // Keep the sheet opaque and inside the book. A moving paper edge reveals
-    // the new page without stretching a long, scrollable recipe.
-    overlay.classList.add('one-page');
-    overlay.style.setProperty('--offset', -oldScroll.window + 'px');
-    const edge = document.createElement('div');
-    edge.className = 'turn-edge';
-    overlay.append(edge);
-    if (!forward) edge.classList.add('from-left');
-    play(overlay, [
-      {clipPath: 'inset(0 0 0 0)'},
-      {clipPath: forward ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'}
-    ], 390);
-    play(edge, [
-      {transform: 'translateX(0)', opacity: 0},
-      {opacity: 1, offset: .22},
-      {opacity: 1, offset: .78},
-      {transform: forward ? 'translateX(-100%)' : 'translateX(100%)', opacity: 0}
-    ], 390);
+  if (!spread.classList.contains('single')) layer.style.setProperty('--offset', -before.scroll + 'px');
+  if (fade) {
+    layer.classList.add('dissolve');
+  } else if (before.closed || compact.matches || cooking || incoming.length === 1) {
+    layer.classList.add('one-page');
   } else {
-    const front = old[forward ? 1 : 0];
-    const back = incoming[forward ? 0 : 1];
-    const side = forward ? 1 : -1;
-    front.style.transformOrigin = forward ? 'left center' : 'right center';
-    back.style.transformOrigin = forward ? 'right center' : 'left center';
-    front.classList.add('turning');
-    back.classList.add('turning');
-    // Each face stops at the spine. WebKit never has to paint a backface.
-    const face = angle => 'perspective(2000px) rotateY(' + angle + 'deg)';
-    const shade = '0 6px 22px #392a1433';
-    play(front, [
-      {transform: face(0), boxShadow: 'none'},
-      {transform: face(-side * 90), boxShadow: shade, offset: .5, visibility: 'hidden'},
-      {transform: face(-side * 90), visibility: 'hidden'}
-    ], 520);
-    play(back, [
-      {transform: face(side * 90), visibility: 'hidden'},
-      {transform: face(side * 90), visibility: 'hidden', boxShadow: shade, offset: .5},
-      {transform: face(0), boxShadow: 'none'}
-    ], 520);
+    // The outgoing page lifts to the spine as the incoming page unfolds.
+    layer.classList.add('two-page');
+    old[forward ? 1 : 0].classList.add('lifting');
+    landing = incoming[forward ? 0 : 1];
+    landing.classList.add('landing', forward ? 'forward' : 'backward');
   }
-
+  // Commit the starting positions before playback. In particular, WebKit
+  // may still be decoding the next photo when the new spread is inserted.
+  spread.classList.add('preparing');
+  let fallback;
   function finish() {
-    overlay.remove();
-    for (const leaf of incoming) {
-      leaf.classList.remove('turning');
-      leaf.style.removeProperty('transform-origin');
-    }
-    for (const animation of animations) animation.cancel();
+    clearTimeout(fallback);
+    layer.remove();
+    landing?.classList.remove('landing', 'forward', 'backward');
   }
-  Promise.all(animations.map(a => a.finished)).then(finish, finish);
+  layer.addEventListener('animationend', e => {
+    if (e.target === layer || e.animationName === 'lift') finish();
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!layer.isConnected) return;
+    spread.classList.remove('preparing');
+    fallback = setTimeout(finish, 1600);
+  }));
 }
 
 function render(direction = 0) {
+  spread.classList.remove('preparing');
+  for (const leaf of spread.querySelectorAll(':scope > .landing')) {
+    leaf.classList.remove('landing', 'forward', 'backward');
+  }
   const old = [...spread.querySelectorAll(':scope > .leaf')];
-  const oldScroll = {text: spread.querySelector('.text')?.scrollTop || 0, window: window.scrollY};
+  const before = {
+    text: spread.querySelector('.text')?.scrollTop || 0, scroll: window.scrollY,
+    closed: spread.classList.contains('single'), box: spread.getBoundingClientRect()
+  };
+  const cover = !print && current === -1;
+  if (cover && cooking) { cooking = false; wake(); }
+  document.body.classList.toggle('cover', cover);
   document.body.classList.toggle('print', print);
   document.body.classList.toggle('cooking', cooking);
-  $('#cook').hidden = print;
+  $('#cook').hidden = print || cover;
   $('#pdf').hidden = !print;
   $('#cook').setAttribute('aria-pressed', cooking);
   $('#cook span').textContent = cooking ? 'Exit cook mode' : 'Cook mode';
@@ -169,14 +161,36 @@ function render(direction = 0) {
   $('#edition use').setAttribute('href', print ? '#close' : '#book');
   const start = printStart(page), end = printEnd(page);
   $('#strip').setAttribute('aria-label', print ? 'Jump to page' : 'Jump to recipe');
-  spread.classList.toggle('single', print && start === end);
-  spread.innerHTML = print ? pageHTML(start) + (end > start ? pageHTML(end) : '') : recipeHTML(recipes[current]);
-  turn(old, direction, oldScroll);
-  $('#prev').disabled = print ? start === 1 : current === 0;
+  spread.classList.toggle('single', cover || (print && start === end));
+  $('#opening').hidden = !cover;
+  $('#strip').hidden = $('#counter').hidden = cover;
+  $('#prev').hidden = $('#next').hidden = cover;
+  const lastId = read('recipe', '');
+  const last = recipes.findIndex(r => r.id === lastId);
+  $('#resume').hidden = last < 0;
+  if (last >= 0) {
+    $('#resume').textContent = 'Resume · ' + recipes[last].title;
+    $('#resume').dataset.index = last;
+  }
+  if (cover) {
+    motion.options[0].textContent = reduceMotion.matches ? 'Auto (fade)' : 'Auto (flip)';
+    spread.innerHTML = '<button class="cover-art leaf" data-index="0" aria-label="Open cookbook"><img src="page-1.jpg" alt="Our Couple Recipes"></button>';
+  } else {
+    spread.innerHTML = print ? pageHTML(start) + (end > start ? pageHTML(end) : '') : recipeHTML(recipes[current]);
+  }
+  window.scrollTo(0, 0);
+  turn(old, direction, before);
+  $('#prev').disabled = print ? start === 1 : current === -1;
   $('#next').disabled = print ? end === pages : current === recipes.length - 1;
   for (const [id, name] of [['prev', 'Previous'], ['next', 'Next']]) {
     $('#' + id).setAttribute('aria-label', name + (print ? ' page' : ' recipe'));
   }
+  if (cover) {
+    $('#strip').replaceChildren();
+    $('#counter').textContent = '';
+    return;
+  }
+  if (!print && current === 0) $('#prev').setAttribute('aria-label', 'Back to cover');
   const position = print ? (start === end ? start : start + '–' + end) : pad(current + 1);
   $('#counter').innerHTML = `<b>${position}</b> / ${pad(print ? pages : recipes.length)}`;
   const strip = $('#strip');
@@ -188,9 +202,8 @@ function render(direction = 0) {
     const active = strip.querySelector('[aria-current="true"]');
     strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
   }
-  store('recipe', recipes[current].id);
-  store('page', page);
-  window.scrollTo(0, 0);
+  if (!print) store('recipe', recipes[current].id);
+  else store('page', page);
 }
 
 function move(by) {
@@ -237,7 +250,7 @@ async function wake() {
 document.addEventListener('visibilitychange', wake);
 $('#cook').onclick = () => { cooking = !cooking; wake(); render(); };
 $('#edition').onclick = () => { print = !print; cooking = false; wake(); render(); };
-$('#home').onclick = () => choose(0);
+$('#home').onclick = () => choose(-1);
 $('#prev').onclick = () => move(-1);
 $('#next').onclick = () => move(1);
 $('#browse').onclick = () => index(false);
@@ -270,7 +283,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (dialog.open || e.target.matches('input') || e.metaKey || e.altKey || e.ctrlKey) return;
+  if (dialog.open || e.target.matches('input, select') || e.metaKey || e.altKey || e.ctrlKey) return;
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
 });

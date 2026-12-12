@@ -25,7 +25,7 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
   </svg>
   <header>
-    <button id="home" title="First recipe"><img src="tomato.svg" alt="">Our Couple <i>Recipes</i></button>
+    <button id="home" title="Back to cover"><img src="tomato.svg" alt="">Our Couple <i>Recipes</i></button>
     <nav aria-label="Cookbook">
       <button id="browse" aria-label="Recipe index"><svg><use href="#list"/></svg><span>Recipe index</span></button>
       <button id="saved" aria-label="Saved recipes"><svg><use href="#save"/></svg><span>Saved</span></button>
@@ -39,6 +39,19 @@
     <div id="spread"></div>
     <button id="next" class="turn" aria-label="Next recipe"><svg><use href="#arrow"/></svg></button>
     <footer>
+      <div id="opening" hidden>
+        <div class="open-actions">
+          <button id="open" data-index="0">Open cookbook <svg><use href="#arrow"/></svg></button>
+          <button id="resume" hidden></button>
+        </div>
+        <label for="motion">Page turn
+          <select id="motion">
+            <option value="auto">Automatic</option>
+            <option value="flip">Flip</option>
+            <option value="fade">Fade</option>
+          </select>
+        </label>
+      </div>
       <div id="strip" aria-label="Jump to recipe"></div>
       <div id="counter" aria-live="polite"></div>
     </footer>

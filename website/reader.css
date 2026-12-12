@@ -140,25 +140,63 @@ input { border: none; background: transparent; padding: 12px 0; font-size: 16px;
 .task svg { color: transparent; border-radius: 50%; border: 1px solid #acac91; position: relative; top: 3px }
 .task[aria-pressed=true] svg { color: white; background: var(--olive) }
 .task[aria-pressed=true] span { text-decoration: line-through; opacity: .55 }
+/* Closed book. The illustration is the first page of the print edition. */
+.cover main {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 34px; padding: 26px 0 calc(18px + env(safe-area-inset-bottom));
+}
+.cover #spread {
+  width: min(88vw, 720px, max(260px, 100dvh - var(--head) - 175px));
+  height: auto; aspect-ratio: 1; margin: 0;
+}
+.cover-art { display: block; height: 100%; border-radius: 5px; touch-action: pan-y pinch-zoom }
+.cover-art img { display: block; width: 100%; height: 100%; object-fit: contain }
+.cover-art::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #39200f66, #fffcf32b 1%, #3d19002b 2.3%, transparent 4.3%);
+}
+.cover footer { position: static; padding: 0; height: auto; background: none; border: none }
+#opening { display: grid; justify-items: center; gap: 11px }
+.open-actions { display: flex; align-items: center; justify-content: center; gap: 12px 24px; flex-wrap: wrap; max-width: 94vw }
+#open { background: var(--olive); border-radius: 25px; color: white; padding: 12px 23px; font-weight: 600 }
+#open svg { width: 16px; height: 16px }
+#resume { color: var(--olive); text-decoration: underline; text-underline-offset: 4px; min-height: 36px }
+#opening label { padding: 0; background: none; border: none; color: #595342; gap: 5px; font-size: 14px }
+#motion { font: inherit; font-weight: 600; color: var(--olive); border: 0; background: transparent; min-height: 36px; cursor: pointer }
 .turn-layer {
   position: absolute; inset: 0; z-index: 1; display: flex;
   pointer-events: none; border-radius: inherit;
 }
-.turning { z-index: 2; will-change: transform; pointer-events: none }
-.turn-layer.one-page {
-  display: block; overflow: hidden; background: var(--paper);
-  will-change: clip-path;
+.turn-layer > .leaf { width: 50% }
+.turn-layer > .leaf:only-child, .cooking .turn-layer article { width: 100% }
+.forward { --angle: -90deg; transform-origin: left center }
+.backward { --angle: 90deg; transform-origin: right center }
+.turn-layer.one-page, .turn-layer.dissolve {
+  overflow: hidden; background: var(--paper); box-shadow: 0 10px 30px #241d0c44;
 }
-.one-page > .leaf { transform: translateY(var(--offset, 0px)) }
-.one-page > .leaf:only-child { width: 100% }
-.turn-edge {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to left, #8e785850, #fffaf09c 1%, #61471c18 3%, transparent 9%);
-  border-right: 1px solid #958768;
+#spread.preparing .turn-layer, #spread.preparing .lifting, #spread.preparing .landing {
+  animation-play-state: paused;
 }
-.turn-edge.from-left {
-  background: linear-gradient(to right, #8e785850, #fffaf09c 1%, #61471c18 3%, transparent 9%);
-  border-left: 1px solid #958768; border-right: 0;
+.turn-layer.one-page { animation: single-turn .48s ease-out both }
+.turn-layer.dissolve { animation: dissolve .32s ease-in-out both }
+@keyframes single-turn {
+  from { transform: perspective(1500px) rotateY(0) }
+  to { transform: perspective(1500px) rotateY(var(--angle)); opacity: var(--end-opacity, .2) }
+}
+.turn-layer.opening { --end-opacity: 1 }
+@keyframes dissolve { to { opacity: 0 } }
+.lifting, .landing { box-shadow: 0 3px 14px #392a1426; will-change: transform; pointer-events: none }
+.forward .lifting, .landing.backward { transform-origin: left center }
+.backward .lifting, .landing.forward { transform-origin: right center }
+.lifting { animation: lift .6s ease-in-out both }
+.landing { z-index: 2; animation: land .6s ease-in-out both }
+@keyframes lift {
+  0% { transform: perspective(2000px) rotateY(0) }
+  50%,100% { transform: perspective(2000px) rotateY(var(--angle)); visibility: hidden }
+}
+@keyframes land {
+  0%,50% { transform: perspective(2000px) rotateY(calc(-1 * var(--angle))); visibility: hidden; box-shadow: 0 6px 24px #392a144d }
+  100% { transform: perspective(2000px) rotateY(0); visibility: visible }
 }
 @media (max-height: 790px) {
   :root { --foot: 80px }
@@ -178,7 +216,9 @@ input { border: none; background: transparent; padding: 12px 0; font-size: 16px;
   nav span { display: none }
   #cook, #pdf { padding: 0 10px; font-size: 13px }
   main { display: block; padding: 18px 0 calc(var(--foot) + 30px + env(safe-area-inset-bottom)) }
-  #spread { width: min(95%, 680px); display: block; height: auto; margin: auto; perspective: 1500px }
+  #spread { width: min(95%, 680px); display: block; height: auto; margin: auto }
+  .turn-layer { display: block }
+  .turn-layer > .leaf { width: 100%; transform: translateY(var(--offset, 0px)) }
   .leaf { width: 100%; height: auto; border-radius: 5px }
   .leaf::after, .picture aside { display: none }
   .picture { padding: 0; height: clamp(185px, 32vh, 355px); border-radius: 5px 5px 0 0 }
@@ -201,11 +241,12 @@ input { border: none; background: transparent; padding: 12px 0; font-size: 16px;
   #strip button { width: 35px; height: 35px }
   .print main { display: grid; grid-template-columns: 100%; min-height: calc(100dvh - var(--head)); grid-template-rows: 1fr }
   .print #spread.single { width: min(94vw, max(285px, 100dvh - var(--head) - var(--foot) - 54px)) }
-  .print .leaf { height: 100% }
+  .print .leaf, .turn-layer > .leaf:only-child { height: 100% }
   .print #strip { max-width: calc(94vw - 160px) }
   #update { bottom: 92px }
 }
 @media (max-width: 510px) {
+  .open-actions { flex-direction: column; gap: 6px }
   #home { font-size: clamp(16px, 4.35vw, 20px) }
   #home img { width: 1.4em }
   nav { gap: 1px }
