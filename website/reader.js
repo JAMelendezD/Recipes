@@ -75,40 +75,89 @@ function pageHTML(n) {
   return `<div class="leaf"><img data-page src="page-${n}.jpg" alt="PDF page ${n}"><button class="retry" hidden>Page ${n} unavailable. Tap to retry.</button></div>`;
 }
 
-// Flip a separate, two-sided leaf over the new spread. The stationary half
-// of the old spread stays visible until the turning page covers it.
-function turn(old, direction) {
-  if (!old.length || !direction || reduceMotion.matches) return;
+// Animate each side independently. No nested 3D layers or timed page swaps:
+// the old stationary page stays underneath until the incoming page lands.
+function turn(old, direction, oldScroll) {
+  if (!old.length || !direction) return;
+  const incoming = [...spread.children];
+  const single = compact.matches || cooking || old.length !== 2 || incoming.length !== 2;
   const forward = direction > 0;
-  const single = spread.children.length === 1 || old.length === 1 || compact.matches || cooking;
-  const sheet = document.createElement('div');
-  sheet.className = 'sheet ' + (forward ? 'forward' : 'backward') + (single ? ' full' : '');
-  sheet.inert = true;
+  if (!spread.animate) return;
+  if (reduceMotion.matches || (print && old.length !== incoming.length)) {
+    spread.animate([{opacity: .78}, {opacity: 1}], {duration: 150});
+    return;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'turn-layer';
+  overlay.inert = true;
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.append(...old);
+  spread.append(overlay);
+  const oldText = overlay.querySelector('.text');
+  if (oldText) oldText.scrollTop = oldScroll.text;
+
+  const animations = [];
+  function play(element, frames, duration) {
+    const animation = element.animate(frames, {duration, fill: 'both', easing: 'ease-in-out'});
+    animations.push(animation);
+  }
+
   if (single) {
-    const face = document.createElement('div');
-    face.className = 'face';
-    face.append(...old);
-    sheet.append(face);
+    // Keep the sheet opaque and inside the book. A moving paper edge reveals
+    // the new page without stretching a long, scrollable recipe.
+    overlay.classList.add('one-page');
+    overlay.style.setProperty('--offset', -oldScroll.window + 'px');
+    const edge = document.createElement('div');
+    edge.className = 'turn-edge';
+    overlay.append(edge);
+    if (!forward) edge.classList.add('from-left');
+    play(overlay, [
+      {clipPath: 'inset(0 0 0 0)'},
+      {clipPath: forward ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'}
+    ], 390);
+    play(edge, [
+      {transform: 'translateX(0)', opacity: 0},
+      {opacity: 1, offset: .22},
+      {opacity: 1, offset: .78},
+      {transform: forward ? 'translateX(-100%)' : 'translateX(100%)', opacity: 0}
+    ], 390);
   } else {
-    sheet.append(old[forward ? 1 : 0]);
+    const front = old[forward ? 1 : 0];
+    const back = incoming[forward ? 0 : 1];
+    const side = forward ? 1 : -1;
+    front.style.transformOrigin = forward ? 'left center' : 'right center';
+    back.style.transformOrigin = forward ? 'right center' : 'left center';
+    front.classList.add('turning');
+    back.classList.add('turning');
+    // Each face stops at the spine. WebKit never has to paint a backface.
+    const face = angle => 'perspective(2000px) rotateY(' + angle + 'deg)';
+    const shade = '0 6px 22px #392a1433';
+    play(front, [
+      {transform: face(0), boxShadow: 'none'},
+      {transform: face(-side * 90), boxShadow: shade, offset: .5, visibility: 'hidden'},
+      {transform: face(-side * 90), visibility: 'hidden'}
+    ], 520);
+    play(back, [
+      {transform: face(side * 90), visibility: 'hidden'},
+      {transform: face(side * 90), visibility: 'hidden', boxShadow: shade, offset: .5},
+      {transform: face(0), boxShadow: 'none'}
+    ], 520);
   }
-  if (!single) {
-    const back = spread.children[forward ? 0 : 1].cloneNode(true);
-    back.classList.add('reverse');
-    sheet.append(back);
-    const still = old[forward ? 0 : 1];
-    still.classList.add('still', forward ? 'left' : 'right');
-    still.inert = true;
-    spread.append(still);
-    setTimeout(() => still.remove(), 280);
+
+  function finish() {
+    overlay.remove();
+    for (const leaf of incoming) {
+      leaf.classList.remove('turning');
+      leaf.style.removeProperty('transform-origin');
+    }
+    for (const animation of animations) animation.cancel();
   }
-  spread.append(sheet);
-  sheet.addEventListener('animationend', () => sheet.remove(), {once: true});
-  setTimeout(() => sheet.remove(), 750);
+  Promise.all(animations.map(a => a.finished)).then(finish, finish);
 }
 
 function render(direction = 0) {
-  const old = [...spread.querySelectorAll(':scope > .leaf:not(.still)')];
+  const old = [...spread.querySelectorAll(':scope > .leaf')];
+  const oldScroll = {text: spread.querySelector('.text')?.scrollTop || 0, window: window.scrollY};
   document.body.classList.toggle('print', print);
   document.body.classList.toggle('cooking', cooking);
   $('#cook').hidden = print;
@@ -122,7 +171,7 @@ function render(direction = 0) {
   $('#strip').setAttribute('aria-label', print ? 'Jump to page' : 'Jump to recipe');
   spread.classList.toggle('single', print && start === end);
   spread.innerHTML = print ? pageHTML(start) + (end > start ? pageHTML(end) : '') : recipeHTML(recipes[current]);
-  turn(old, direction);
+  turn(old, direction, oldScroll);
   $('#prev').disabled = print ? start === 1 : current === 0;
   $('#next').disabled = print ? end === pages : current === recipes.length - 1;
   for (const [id, name] of [['prev', 'Previous'], ['next', 'Next']]) {
@@ -225,18 +274,40 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
 });
-let touch;
+// Leave vertical scrolling and pinch zoom to the browser. Capture only a
+// deliberate horizontal gesture, before a scrollable iPad pane takes over.
+let swipe;
+function cancelSwipe() { swipe = null; }
 spread.addEventListener('touchstart', e => {
-  touch = e.touches.length === 1 ? e.touches[0] : null;
+  cancelSwipe();
+  if (e.touches.length !== 1 || window.visualViewport?.scale > 1.05) return;
+  const {clientX: x, clientY: y} = e.touches[0];
+  swipe = {x, y, horizontal: false};
 }, {passive: true});
+spread.addEventListener('touchmove', e => {
+  if (!swipe || e.touches.length !== 1) return cancelSwipe();
+  const dx = Math.abs(e.touches[0].clientX - swipe.x);
+  const dy = Math.abs(e.touches[0].clientY - swipe.y);
+  if (!swipe.horizontal && Math.max(dx, dy) >= 10) {
+    if (dy >= dx) return cancelSwipe();
+    swipe.horizontal = dx > dy * 1.25;
+  }
+  if (swipe.horizontal && e.cancelable) e.preventDefault();
+}, {passive: false});
+spread.addEventListener('touchcancel', cancelSwipe);
 spread.addEventListener('touchend', e => {
-  if (!touch || window.visualViewport?.scale > 1.05) return;
-  const dx = e.changedTouches[0].clientX - touch.clientX;
-  const dy = e.changedTouches[0].clientY - touch.clientY;
-  touch = null;
-  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) move(dx < 0 ? 1 : -1);
-}, {passive: true});
-compact.onchange = () => render();
+  const start = swipe;
+  cancelSwipe();
+  if (!start || e.touches.length || window.visualViewport?.scale > 1.05) return;
+  const dx = e.changedTouches[0].clientX - start.x;
+  const dy = e.changedTouches[0].clientY - start.y;
+  const threshold = Math.min(54, spread.clientWidth * .12);
+  if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    if (e.cancelable) e.preventDefault();
+    move(dx < 0 ? 1 : -1);
+  }
+}, {passive: false});
+compact.onchange = () => { cancelSwipe(); render(); };
 render();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
